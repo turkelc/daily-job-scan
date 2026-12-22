@@ -1,0 +1,14 @@
+{
+  "days": 90,
+  "count": 8,
+  "companies": [
+    { "name": "NewCo", "domain": "newco.example", "website": "https://www.newco.example", "last_round_type": "Series A", "last_round_date": "2026-10-20", "careers_url": "https://www.newco.example/careers", "job_source": "greenhouse: https://boards-api.greenhouse.io/v1/boards/newco/jobs" },
+    { "name": "NoSource", "domain": "nosource.example", "website": "https://nosource.example", "last_round_type": "Seed", "last_round_date": "2026-10-12", "careers_url": "https://nosource.example/jobs", "job_source": "" },
+    { "name": "ACME Security, Ltd.", "domain": "acme-new.example", "website": "https://acme-new.example", "last_round_type": "Series B", "last_round_date": "2026-10-01", "careers_url": "", "job_source": "" },
+    { "name": "Renamed By Website", "domain": "bypage.example", "website": "https://www.bypage.example", "last_round_type": "Series C", "last_round_date": "2026-09-30", "careers_url": "", "job_source": "" },
+    { "name": "Renamed By Careers", "domain": "other.example", "website": "https://other.example", "last_round_type": "Growth", "last_round_date": "2026-09-25", "careers_url": "https://jobs.bysource.co.il/open", "job_source": "" },
+    { "name": "Shared Host", "domain": "sharedhost.example", "website": "https://sharedhost.example", "last_round_type": "Series A", "last_round_date": "2026-09-20", "careers_url": "https://www.comeet.com/jobs/sharedhost/11.111", "job_source": "" },
+    { "name": "New Co", "domain": "newco.example", "website": "https://newco.example", "last_round_type": "Series A", "last_round_date": "2026-09-19", "careers_url": "", "job_source": "" },
+    { "name": "=Formula", "domain": "formula.example", "website": "https://formula.example", "last_round_type": "Seed", "last_round_date": "2026-09-18", "careers_url": "", "job_source": "" }
+  ]
+}
