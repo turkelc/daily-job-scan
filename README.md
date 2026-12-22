@@ -1,6 +1,7 @@
 # daily-job-scan
 
-A daily job-posting scanner for a hand-picked list of companies in Israel. Every
+A daily job-posting scanner for a list of companies in Israel: hand-picked, plus
+recently funded startups added automatically each week. Every
 afternoon it collects the companies' open roles, matches them against each
 person's CV and target roles, and emails each person only the postings that are
 new since the last run.
@@ -9,6 +10,7 @@ It runs on two pieces that each do what they are good at:
 
 | Part | Runs on | Job | Deterministic? |
 |---|---|---|---|
+| `apps-script/Atlas.gs` | Google Apps Script, weekly (Sunday, before Discover) | Appends recently funded companies from [Israel Startup Atlas](https://www.israelstartupatlas.com) that are not in the list yet | Yes |
 | `apps-script/Discover.gs` | Google Apps Script, weekly (Sunday) | Reads each careers page without a known source and records which ATS it uses (incl. the Comeet API token) in `detected_source` | Yes |
 | `apps-script/Fetch.gs` | Google Apps Script, daily ~15:00 | Pulls open postings from public ATS APIs (Greenhouse, Lever, Ashby, Workable, Breezy, Workday, SmartRecruiters, Amazon, Comeet) and keeps the Israel-based ones | Yes |
 | `agent/daily-scan-prompt.md` | A scheduled Claude agent, daily 16:41 | Covers companies the APIs can't (Comeet boards, own careers pages, big-company job sites), verifies links, matches postings to each person, logs new matches | No: reads and judges |
@@ -42,11 +44,11 @@ a posting fits a person, and checking that links are live.
 
 1. **Sheet.** Create the tabs described in [`docs/sheet-schema.md`](docs/sheet-schema.md).
    `raw_postings` and `fetch_coverage` are created by the script on its first run.
-2. **Apps Script.** In the sheet: *Extensions → Apps Script*. Add the five
+2. **Apps Script.** In the sheet: *Extensions → Apps Script*. Add the six
    `.gs` files from `apps-script/` and replace `appsscript.json` (enable
    "Show appsscript.json" in Project Settings), or push them with
    [clasp](#deploying-with-clasp). Then run `setup` once and approve the
-   permissions. It creates the triggers (weekly discovery, daily fetch, daily
+   permissions. It creates the triggers (weekly Atlas import and discovery, daily fetch, daily
    mail) and removes old ones.
 3. **Find sources and check the fetchers.** Run `testDiscover` once, then
    `testFetch`. The log lists every
@@ -65,6 +67,10 @@ a posting fits a person, and checking that links are live.
   e.g. `greenhouse: https://boards-api.greenhouse.io/v1/boards/acme/jobs`.
   Fetchable types: `greenhouse lever ashby workable breezy workday smartrecruiters amazon comeet-api`.
   Several sources: separate with ` | `.
+- **Funded startups:** `importFromAtlas` adds them every Sunday; run it by hand
+  to import now. It only appends rows. To keep a company out, leave its row in
+  place and put "duplicate" in `note` (a deleted row can be added again), and
+  clear its `job_source`, `careers_page` and `detected_source` so it isn't fetched.
 - **A person:** add a row to `people` with `active = yes`. Profile, target
   roles, exclusions and any special rules are plain text the agent follows.
   `cv_source` can point at a Drive folder or file.

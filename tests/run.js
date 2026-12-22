@@ -29,6 +29,7 @@ function makeSandbox({ tabs, routes }) {
       };
       return range;
     },
+    appendRow: (row) => { tabs[name].push(row.map(String)); },
     setFrozenRows: () => {}
   });
   const ss = {
@@ -57,7 +58,7 @@ function makeSandbox({ tabs, routes }) {
     ScriptApp: {}
   };
   vm.createContext(sandbox);
-  for (const f of ['Config.gs', 'Fetch.gs', 'Discover.gs', 'Mail.gs', 'Setup.gs']) {
+  for (const f of ['Config.gs', 'Fetch.gs', 'Discover.gs', 'Atlas.gs', 'Mail.gs', 'Setup.gs']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'apps-script', f), 'utf8'), sandbox, { filename: f });
   }
   return { sandbox, tabs, sent, logs, fetched };
@@ -326,6 +327,93 @@ test('fetchAtsJobs: uses detected_source, including the Comeet API', () => {
   assert.strictEqual(cov.length, 1, 'comeet board link itself is not fetched, "none" is ignored');
   assert.strictEqual(cov[0][2], 'comeet-api');
   assert.strictEqual(cov[0][4], 'ok');
+});
+
+// ---------- Atlas import ----------
+function atlasTabs() {
+  return { companies: [
+    ['company', 'careers_page', 'note', 'job_source', 'detected_source'],
+    ['Acme Security', '', 'my note', '', ''],
+    ['By Page', 'https://careers.bypage.example/jobs', '', '', 'none (checked 2026-11-01)'],
+    ['By Source', '', '', 'careers: https://www.bysource.co.il/careers', ''],
+    ['Other Comeet', '', '', 'comeet: https://www.comeet.com/jobs/other/22.222', '']
+  ] };
+}
+const ATLAS_ROUTE = /israelstartupatlas\.com\/api\/export\/funded-companies/;
+
+test('importFromAtlas: appends only new companies and leaves existing rows alone', () => {
+  const tabs = atlasTabs();
+  const before = atlasTabs().companies;
+  const { sandbox, logs } = makeSandbox({ tabs, routes: [{ match: ATLAS_ROUTE, body: () => fx('atlas.json') }] });
+  sandbox.importFromAtlas();
+  assert.deepStrictEqual(tabs.companies.slice(0, before.length), before);
+  assert.deepStrictEqual(tabs.companies.slice(before.length), [
+    ['NewCo', 'https://www.newco.example/careers', 'Atlas: Series A, 2026-10-20', 'greenhouse: https://boards-api.greenhouse.io/v1/boards/newco/jobs', ''],
+    ['NoSource', 'https://nosource.example/jobs', 'Atlas: Seed, 2026-10-12', '', ''],
+    ['Shared Host', 'https://www.comeet.com/jobs/sharedhost/11.111', 'Atlas: Series A, 2026-09-20', '', ''],
+    ["'=Formula", '', 'Atlas: Seed, 2026-09-18', '', '']
+  ]);
+  assert.deepStrictEqual(logs, ['Atlas: added 4 | skipped 4']);
+});
+
+test('importFromAtlas: a second run adds nothing', () => {
+  const tabs = atlasTabs();
+  const { sandbox, logs } = makeSandbox({ tabs, routes: [{ match: ATLAS_ROUTE, body: () => fx('atlas.json') }] });
+  sandbox.importFromAtlas();
+  const after = JSON.stringify(tabs);
+  sandbox.importFromAtlas();
+  assert.strictEqual(JSON.stringify(tabs), after);
+  assert.strictEqual(logs[1], 'Atlas: added 0 | skipped 8');
+});
+
+test('importFromAtlas: columns are matched by header, not position', () => {
+  const tabs = { companies: [['job_source', 'extra', 'note', 'company', 'careers_page']] };
+  const { sandbox } = makeSandbox({ tabs, routes: [{ match: ATLAS_ROUTE, body: () => fx('atlas.json') }] });
+  sandbox.importFromAtlas();
+  assert.deepStrictEqual(tabs.companies[2], ['', '', 'Atlas: Seed, 2026-10-12', 'NoSource', 'https://nosource.example/jobs']);
+});
+
+test('importFromAtlas: a failed fetch or bad response writes nothing', () => {
+  [[{ __status: 503 }, /HTTP 503/], [{ __status: 404 }, /HTTP 404/], ['<html>', /failed/], [{ error: 'x' }, /no companies list/]]
+    .forEach(([body, expected]) => {
+      const tabs = atlasTabs();
+      const { sandbox, logs } = makeSandbox({ tabs, routes: [{ match: ATLAS_ROUTE, body: () => body }] });
+      sandbox.importFromAtlas();
+      assert.deepStrictEqual(tabs, atlasTabs());
+      assert.strictEqual(logs.length, 1);
+      assert.ok(expected.test(logs[0]), logs[0]);
+    });
+});
+
+// ---------- setup ----------
+test('setup: Atlas import is Sunday at 12, one hour before discovery, and old triggers are replaced', () => {
+  const { sandbox } = makeSandbox({ tabs: {}, routes: [] });
+  const created = [];
+  const deleted = [];
+  sandbox.ScriptApp = {
+    WeekDay: { SUNDAY: 'SUNDAY' },
+    getProjectTriggers: () => ['importFromAtlas', 'unrelated'].map((h) => ({ getHandlerFunction: () => h })),
+    deleteTrigger: (t) => deleted.push(t.getHandlerFunction()),
+    newTrigger: (handler) => {
+      const t = { handler };
+      const b = {
+        timeBased: () => b,
+        onWeekDay: (d) => { t.day = d; return b; },
+        everyDays: () => b,
+        atHour: (h) => { t.hour = h; return b; },
+        inTimezone: () => b,
+        create: () => { created.push(t); }
+      };
+      return b;
+    }
+  };
+  sandbox.setup();
+  assert.deepStrictEqual(deleted, ['importFromAtlas']);
+  assert.deepStrictEqual(created.slice(0, 2), [
+    { handler: 'importFromAtlas', day: 'SUNDAY', hour: 12 },
+    { handler: 'discoverSources', day: 'SUNDAY', hour: 13 }
+  ]);
+  assert.strictEqual(created.length, 4);
 });
 
 // ---------- mail ----------

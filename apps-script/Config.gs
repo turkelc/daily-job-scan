@@ -6,7 +6,7 @@ var CONFIG = {
   TIMEZONE: 'Asia/Jerusalem',
 
   SHEETS: {
-    COMPANIES: 'companies',          // company, careers_page, note, job_source (by hand), detected_source (by Discover.gs)
+    COMPANIES: 'companies',          // company, careers_page, note, job_source (by hand, new rows also by Atlas.gs), detected_source (by Discover.gs)
     PEOPLE: 'people',                // one row per person who gets matches (edited by hand)
     POSTINGS: 'postings',            // matched postings, appended by the Claude agent
     SCAN_LOG: 'scan_log',            // one row per agent run: companies it could not read
@@ -14,6 +14,9 @@ var CONFIG = {
     COVERAGE: 'fetch_coverage'       // per company + source: ok / error, counts (rewritten daily)
   },
 
+  ATLAS_URL: 'https://www.israelstartupatlas.com/api/export/funded-companies', // recently funded companies, read by Atlas.gs
+
+  ATLAS_HOUR: 12, // importFromAtlas runs on Sundays between 12:00 and 13:00, before discoverSources
   DISCOVER_HOUR: 13, // discoverSources runs on Sundays between 13:00 and 14:00
   FETCH_HOUR: 15, // fetchAtsJobs runs between 15:00 and 16:00, before the agent (16:41)
   MAIL_HOUR: 17,  // sendDailyMail runs between 17:00 and 18:00, after the agent

@@ -3,7 +3,7 @@
 Tab names are set in `apps-script/Config.gs` (`CONFIG.SHEETS`) and in the agent
 prompt. Columns are matched by header text, so keep the headers as below.
 
-## `companies` (edited by hand)
+## `companies` (edited by hand; `Atlas.gs` appends new rows)
 
 | Header | Notes |
 |---|---|
@@ -12,6 +12,17 @@ prompt. Columns are matched by header text, so keep the headers as below.
 | note | Free text. A note saying "duplicate" makes the agent skip the row |
 | job_source | Optional. `type: url`, several separated by ` | `. Text after the URL is ignored |
 | detected_source | Written by `Discover.gs` (weekly), never by hand. Same format as job_source, or `none (checked <date>)` |
+
+`Atlas.gs` (weekly) appends companies from the Israel Startup Atlas export (`CONFIG.ATLAS_URL`) and never changes or deletes existing rows:
+
+| Column | Filled with |
+|---|---|
+| company | `name` |
+| careers_page | `careers_url`, may be empty |
+| note | `Atlas: <last_round_type>, <last_round_date>` |
+| job_source | `job_source`; when empty, Discover.gs looks for it on the careers page |
+
+A company is skipped when its name matches an existing row (ignoring case, spaces, punctuation and a trailing Ltd / Inc / LLC), or when the domain of its `careers_url` or `website` matches the domain of a row's `careers_page` or `job_source`. Subdomains count as the same domain. Hosts shared by many companies (Greenhouse, Comeet, LinkedIn, ...; `SHARED_DOMAINS` in `Atlas.gs`) are not compared.
 
 Fetchable `type`s and the URL they expect:
 
