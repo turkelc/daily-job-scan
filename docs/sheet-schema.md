@@ -64,7 +64,14 @@ Any other label (e.g. a plain `comeet: <board link>`) is left to the agent, unle
 
 ## `scan_log` (append-only, written by the agent)
 
-`date | unreadable_companies` — one row per run; `-` when every company was read.
+`date | unreadable_companies` — one row per run.
+
+`unreadable_companies` is `<list>; not checked today: N companies`, e.g. `Wix, Artlist (Comeet); not checked today: 98 companies` or `-; not checked today: 98 companies`:
+
+- `<list>`: companies the agent tried in that run and could not read, or `-` if there were none.
+- `N`: companies not covered by `fetch_coverage` that were not tried in that run. The agent browses one fifth of them per day (row number in `companies` mod 5 = days since 2026-01-01 mod 5), so each comes up every five days.
+
+Mail.gs emails only `<list>` to the admin. Older rows have just the list, without the `not checked today` part.
 
 ## `raw_postings` (rewritten daily by Fetch.gs)
 

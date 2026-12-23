@@ -68,11 +68,15 @@ function postingsTable_(person, rows, admin) {
     '<table style="border-collapse:collapse;font-family:Arial;font-size:13px">' + head + body + '</table>';
 }
 
-/** Last scan_log row for today, '' if none or '-'. */
+/**
+ * Unreadable companies from today's last scan_log row, '' if none or '-'.
+ * The trailing "; not checked today: N companies" is dropped: those were not tried, so they are not unreadable.
+ */
 function unreadableToday_(date) {
   var list = '';
   readTable_(CONFIG.SHEETS.SCAN_LOG).forEach(function (r) {
     if (r.date === date) list = r.unreadable_companies;
   });
+  list = list.replace(/\s*;\s*not checked today:.*$/i, '').trim();
   return list === '-' ? '' : list;
 }

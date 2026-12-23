@@ -461,6 +461,30 @@ test('sendDailyMail: admin still mailed with no postings when there is an unread
   assert.ok(sent[0].htmlBody.includes('No new postings today.'));
 });
 
+test('sendDailyMail: companies not checked today are not shown as unreadable', () => {
+  const tabs = mailTabs('bob@example.com');
+  tabs.scan_log[1][1] = 'Wix, Artlist (Comeet); not checked today: 98 companies';
+  const { sandbox, sent } = makeSandbox({ tabs, routes: [] });
+  sandbox.sendDailyMail();
+  const html = sent.find((m) => m.to === 'alice@example.com').htmlBody;
+  assert.ok(html.includes('could not be read') && html.includes('Wix, Artlist (Comeet)</p>'));
+  assert.ok(!html.includes('not checked today'));
+});
+
+test('sendDailyMail: "-; not checked today: N companies" means nothing was unreadable', () => {
+  const tabs = mailTabs('bob@example.com');
+  tabs.scan_log[1][1] = '-; not checked today: 98 companies';
+  const withRows = makeSandbox({ tabs, routes: [] });
+  withRows.sandbox.sendDailyMail();
+  assert.strictEqual(withRows.sent.length, 2);
+  assert.ok(!withRows.sent.some((m) => /could not be read|not checked today/.test(m.htmlBody)));
+
+  tabs.postings = tabs.postings.slice(0, 1);
+  const noRows = makeSandbox({ tabs, routes: [] });
+  noRows.sandbox.sendDailyMail();
+  assert.strictEqual(noRows.sent.length, 0, 'same as a plain "-": no postings, no mail');
+});
+
 test('sendDailyMail: test mode (Bob row pointing at Alice) sends two mails to Alice', () => {
   const { sandbox, sent } = makeSandbox({ tabs: mailTabs('alice@example.com'), routes: [] });
   sandbox.sendDailyMail();
